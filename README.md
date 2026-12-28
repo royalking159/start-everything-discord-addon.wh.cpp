@@ -1,0 +1,1 @@
+# start-everything-discord-addon.wh.cpp
