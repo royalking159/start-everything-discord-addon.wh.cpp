@@ -1,9 +1,9 @@
 // ==WindhawkMod==
 // @id              start-everything-discord-addon
 // @name            Discord addon for Everything & Power Tools
-// @description     Adds "d name" Discord server and DM search to bardelyne's start-everything search window, with recents, favorites (Ctrl+Enter), headings and settings.
-// @version         0.12.1
-// @author          royalking159
+// @description     Adds "d name" Discord server and DM search to bardelyne's start-everything search window, with a configurable prefix, recents, favorites (Ctrl+Enter), headings and settings.
+// @version         0.13.2
+// @author          Nick.s
 // @include         explorer.exe
 // @architecture    x86-64
 // @license         GPL-3.0
@@ -22,19 +22,25 @@ Switcher. Channels are not listed.
 ## Use
 
 Type `d ` (d and a space) in the search window. `d` without a space does
-nothing.
+nothing. You can add a prefix in **Search prefix**. For example, set it to
+`/` and type `/d minecraft`, or set it to `.` and type `.d minecraft`. Leave
+it empty for `d minecraft`. Only the first eight characters of the prefix are
+used; spaces are removed.
 
 For the first grab (on a fresh install or after a clear), open Discord and
-type `d ` (d and a space) in the normal Windows search window. This lets the
-addon grab all the relevant data (servers and DMs) from Discord for the first
-time. Later grabs run every grab interval.
+type `d ` in the search window. By default the scan is passive: it reads the
+servers and DMs that Discord shows now. To read collapsed server folders,
+turn on **Open server folders during scans**. To read DMs when the Direct
+Messages view is closed, turn on **Open Direct Messages view during scans**.
+Later grabs run every grab interval. These two options, and the options that
+show a minimized Discord or start Discord, are off by default.
 
 | Input | What it does |
 | --- | --- |
-| `d ` | Shows matching favorites, recents, servers and DMs. |
+| `d ` (or `<prefix>d `) | Shows matching favorites, recents, servers and DMs. |
 | `d ma` | Narrows the list as you type (for example the server `minecraft` or the DM `maya`). |
 | Up / Down | Moves the selection. Headings are skipped. |
-| Tab | Puts the selected row into the search box (`d name`). |
+| Tab | Puts the selected row into the search box (`<prefix>d name`). |
 | Enter | Jumps to the selected server or DM in Discord. |
 | Ctrl+Enter | Adds the selected row to Favorites, or removes it from Favorites. |
 | Esc | Clears the text; a second Esc closes the search window (base mod behavior). |
@@ -42,8 +48,9 @@ time. Later grabs run every grab interval.
 
 Rows are grouped under `Favorites`, `Recents`, `Servers` and `Direct
 Messages` headings. A heading shows only when its group has rows. The
-`Search Discord for "..."` fallback row (`d <text>` with no match) stays last.
-Headings are labels only: Up, Down, Tab, Enter and clicks skip them.
+`Search Discord for "..."` fallback row (`d <text>` with no match) stays last
+and opens that text in Discord's Quick Switcher. Headings are labels only: Up,
+Down, Tab, Enter and clicks skip them.
 
 ## Favorites and recents
 
@@ -61,35 +68,61 @@ Headings are labels only: Up, Down, Tab, Enter and clicks skip them.
 
 ## Where the data comes from
 
-- **Servers** are read from Discord's own window with Windows UI Automation:
-  the server rail, plus each collapsed folder (opened once in the background
-  and closed again). Controls such as Discover, Read All, Favorites, Home,
-  Shop, Nitro and Add a Server, unread badges and status text are skipped.
-- **DMs** are read from Discord's Direct Messages view. When that view is not
-  on screen, the addon opens it in the background, reads the DM rows, then
-  clicks your previous server to go back. This only runs while Discord is not
+- **Servers** are read from Discord's window with Windows UI Automation: the
+  server rail that Discord shows now. Controls such as Discover, Read All,
+  Favorites, Home, Shop, Nitro and Add a Server, unread badges and status text
+  are skipped. With **Open server folders during scans** on (off by default),
+  the addon also opens each collapsed folder once in the background, reads its
+  servers, and closes it again. With the option off, a collapsed folder only
+  gives the server names in its own label.
+- **DMs** are read from Discord's Direct Messages view when that view is already
+  open. With **Open Direct Messages view during scans** on (off by default),
+  the addon opens that view in the background, reads the DM rows, then clicks
+  your previous server to go back. The switch runs only while Discord is not
   the foreground window and when the addon knows which server to return to.
 - A server row jumps with `*name` in the Quick Switcher. A DM row uses
   `@name`. The addon checks that the Quick Switcher opened before it types.
 - No Discord token, Discord API call, screen capture or screen reader is used.
   The addon reads Discord's UI Automation tree only.
-- If Discord is closed and the saved server list is empty (and
-  `discord-guilds.txt` has no servers), the scan starts Discord minimized to
-  read the list, and minimizes it again when the scan ends. Discord that was
-  already open on screen is left alone.
-- The optional `discord-guilds.txt` file (one server name per line, from the
-  planned official sign-in app) and the companion **Discord Quick Switcher
-  from Start Search** mod can add server, DM and recent rows.
-- Each row shows the Discord logo. Per-server and per-DM icons are not
-  available: UI Automation gives no image data, and the addon takes no
-  screenshots and uses no token.
+- With **Show minimized Discord during scans** on (off by default), a scan
+  shows a minimized Discord without activation at the bottom of the window
+  order, then minimizes it again when the scan ends. With **Start Discord when
+  it is closed** on (off by default), the scan starts Discord minimized when
+  Discord is closed and no servers are saved. With both off, a scan never
+  shows, minimizes or starts Discord.
+- Each row shows the Discord logo. The addon reads `app.ico`, or the Discord
+  `.exe` icon, from Discord's install folder. Discord's message databases,
+  tokens and other data files are never read. Per-server and per-DM icons are
+  not available: UI Automation gives no image data, and the addon takes no
+  screenshots.
+- Discord's UI labels are read in English only. With another Discord language,
+  DMs may be missed and control labels may be listed. A server whose name looks
+  like a Discord control name (for example `Shop` or `Library`) can be hidden.
+- The addon adds its list only while a Discord search is active. Other
+  searches use the base mod's results as before.
 
 ## Settings
 
+- **Search prefix** (default empty): text typed before `d `. Leave it empty
+  for `d name`, or set `/` for `/d name` or `.` for `.d name`. Spaces are
+  removed and only the first eight characters are used.
 - **Grab interval (minutes)** (default 30): how often the scan reads servers
   and DMs from Discord again while you type `d `. The DM view switch uses the
   same interval. Between grabs the list comes from the saved cache, favorites
   and recents.
+- **Open server folders during scans** (default off): lets the scan open each
+  collapsed server folder and close it again to read its servers. When off, the
+  scan reads only folders and servers that Discord shows now.
+- **Open Direct Messages view during scans** (default off): lets the scan
+  switch Discord to the Direct Messages view, read the DM rows and click your
+  previous server to go back. When off, DMs are read only when that view is
+  already open.
+- **Show minimized Discord during scans** (default off): lets the scan show a
+  minimized Discord without activation while it reads the window, then
+  minimize it again.
+- **Start Discord when it is closed** (default off): lets the scan start
+  Discord minimized (at most once a minute) when Discord is closed and no
+  servers are saved.
 - **Search for**: `Servers and DMs` (default), `Servers only`, `DMs only`, or
   `Recents only`. `Recents only` shows only favorites and recents and stops
   the scan: servers and DMs are not fetched, and Discord is not started.
@@ -100,24 +133,27 @@ Headings are labels only: Up, Down, Tab, Enter and clicks skip them.
   spaces. Use `favorites`, `recents`, `servers`, `dms` (or `direct
   messages`). Default: `favorites, recents, servers, dms`. A group you leave
   out goes last in the default order.
-- **Clear recent destinations now**, **Clear favourites now**, **Clear saved
+- **Clear recent destinations now**, **Clear Favorites now**, **Clear saved
   servers and DMs now**, **Clear all history now**: check boxes that act as
   buttons. Tick one and save to clear once; an open list refreshes at once.
-  Then untick it and save again so it can run the next time. While a box stays
-  ticked, saving other settings does not clear again. If the mod loads again
-  (for example after Explorer restarts), a box that is still ticked clears
-  once more.
+  Then untick it and save again so it can run the next time. The addon saves
+  that the clear ran, so a ticked box does not clear again after Explorer
+  restarts or a mod update. Untick it and save to allow the next clear.
 - Settings apply without a restart. If the search window is open on a `d `
   query, the list refreshes on the next timer tick.
 
 ## Storage
 
-- `discordRecentTargets`: recent jumps (up to 20).
-- `discordFavorites`: favorites (up to 32).
-- `discordAutoDirectory`: saved servers and DMs from the window scan.
+- `discordRecentCount` and `discordRecentItem0` ...: recent jumps (up to 20).
+- `discordFavCount` and `discordFavItem0` ...: favorites (up to 32).
+- `discordDirCount` and `discordDirItem0` ...: saved servers and DMs from the
+  window scan (up to 1,000).
+- The older keys `discordRecentTargets`, `discordFavorites` and
+  `discordAutoDirectory` are read once and moved to the numbered keys.
 
-All are in Windhawk's per-mod local storage. Discord's own files, tokens and
-databases are never read or written.
+All are in Windhawk's per-mod local storage. Discord's message databases,
+tokens and other data files are never read or written. The Discord icon is
+read from the installed Discord client's own icon file.
 */
 // ==/WindhawkModReadme==
 
@@ -125,10 +161,13 @@ databases are never read or written.
 /*
 - grabMinutes: 30  # keep in sync with kDefaultGrabMinutes
   $name: Grab interval (minutes)
-  $description: How often the addon reads servers and DMs from Discord again while you type "d ". Default 30.
+  $description: How often the addon reads servers and DMs from Discord again while you type the Discord search. Default 30.
+- searchPrefix: ""
+  $name: Search prefix
+  $description: Text typed before "d ". Leave empty for "d minecraft". Set "/" for "/d minecraft", or "." for ".d minecraft". Spaces are removed. Only the first 8 characters are used.
 - searchFor: both
   $name: Search for
-  $description: Which groups the "d " search shows. Recents only stops the background scan, so servers and DMs are not fetched.
+  $description: Which groups the Discord search shows. Recents only stops the background scan, so servers and DMs are not fetched.
   $options:
     - both: Servers and DMs
     - servers: Servers only
@@ -137,6 +176,18 @@ databases are never read or written.
 - recentCount: 5
   $name: Recent rows to show
   $description: How many recent jumps the "d " search shows, from 0 to 20. 0 hides the Recents group. Up to 20 recents are saved.
+- allowFolders: false
+  $name: Open server folders during scans
+  $description: When on, the scan opens each collapsed server folder, reads its servers, and closes it again. When off, the scan reads only what Discord shows now.
+- allowDmView: false
+  $name: Open Direct Messages view during scans
+  $description: When on, the scan switches Discord to the Direct Messages view in the background, reads the DM rows, then clicks your previous server. When off, DMs are read only when that view is already open.
+- allowUnminimize: false
+  $name: Show minimized Discord during scans
+  $description: When on, the scan shows a minimized Discord without activation at the bottom of the window order, then minimizes it again when the scan ends.
+- allowAutoStart: false
+  $name: Start Discord when it is closed
+  $description: When on, the scan starts Discord minimized when Discord is closed and no servers are saved. When off, the scan never starts Discord.
 - orderBy: match
   $name: Row order
   $description: How rows are ordered inside each group.
@@ -151,14 +202,14 @@ databases are never read or written.
   $name: Clear recent destinations now
   $description: Tick and save to clear the saved recent jumps once. Then untick and save again, so it can run the next time.
 - clearFavorites: false
-  $name: Clear favourites now
-  $description: Tick and save to clear all favourites once. Then untick and save again, so it can run the next time.
+  $name: Clear Favorites now
+  $description: Tick and save to clear all Favorites once. Then untick and save again, so it can run the next time.
 - clearCache: false
   $name: Clear saved servers and DMs now
   $description: Tick and save to clear the saved server and DM list once. Then untick and save again, so it can run the next time.
 - clearAll: false
   $name: Clear all history now
-  $description: Tick and save to clear recents, favourites and the saved server and DM list once. Then untick and save again, so it can run the next time.
+  $description: Tick and save to clear recents, Favorites and the saved server and DM list once. Then untick and save again, so it can run the next time.
 */
 // ==/WindhawkModSettings==
 
@@ -169,8 +220,12 @@ databases are never read or written.
 #include <uiautomationclient.h>
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <cwctype>
+#include <initializer_list>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -195,7 +250,6 @@ databases are never read or written.
 
 #include <windhawk_utils.h>
 
-namespace wf = winrt::Windows::Foundation;
 namespace wux = winrt::Windows::UI::Xaml;
 namespace wuxc = winrt::Windows::UI::Xaml::Controls;
 namespace wuxi = winrt::Windows::UI::Xaml::Input;
@@ -207,18 +261,6 @@ namespace wuxmi = winrt::Windows::UI::Xaml::Media::Imaging;
 constexpr wchar_t kHostClass[] = L"StartEverything_SearchWindowPrototype";
 constexpr wchar_t kBoxName[] = L"WindhawkStartSearchBox";
 constexpr wchar_t kRootName[] = L"WindhawkEverythingResults";
-
-// ---- Shared with the Discord Quick Switcher mod (layout must match) ----
-// File mapping: Local\WindhawkDiscordDirectoryV1
-// Mutex:        Local\WindhawkDiscordDirectoryLock
-// kind:         0 = channel, 1 = server, 2 = direct message
-constexpr DWORD kCapacity = 96, kRecentCapacity = 8, kSignature = 0x44534331;
-struct SharedEntry { wchar_t label[96]; wchar_t target[128]; DWORD kind; };
-struct SharedDirectory {
-    DWORD signature, count, recentCount;
-    SharedEntry entries[kCapacity];
-    wchar_t recents[kRecentCapacity][128];
-};
 
 enum EntryKind : DWORD { kKindChannel = 0, kKindServer = 1, kKindDirectMessage = 2 };
 
@@ -254,21 +296,18 @@ struct RowWidget {
     bool selected = false;  // highlight state
 };
 
-HANDLE g_marker{};
-HANDLE g_stopEvent{};  // set on unload so worker waits end early
-HWND g_host{};
+std::atomic<HANDLE> g_stopEvent{};  // set on unload so worker waits end early
+std::atomic<HWND> g_host{};
+std::atomic<bool> g_attachActive{false};
 HHOOK g_messageHook{};
 std::atomic<bool> g_unloading{false};
-std::mutex g_recentsMutex;  // guards recents and favorites storage calls
+std::mutex g_recentsMutex;  // guards recents, favorites and their caches
 bool g_active = false;
 int g_selected = -1;
 std::vector<Result> g_results;
 
-// Servers and direct messages are read from Discord's own window, from the
-// companion mod, and (servers only) from the discord-guilds.txt file written
-// by the official OAuth2 sign-in app. The file lives in the mod storage
-// folder. No user token is used.
-constexpr wchar_t kGuildListFile[] = L"discord-guilds.txt";
+// Servers and direct messages are read from Discord's own window with UI
+// Automation only. No user token, Discord API or Discord data file is used.
 std::mutex g_directoryMutex;
 std::vector<AutoEntry> g_autoDirectory;
 bool g_autoDirectoryLoaded = false;
@@ -280,6 +319,8 @@ std::atomic<ULONGLONG> g_dmSwitchAllowedAt{0};
 std::atomic<ULONGLONG> g_lastDmRefreshAt{0};
 std::atomic<bool> g_lastScanHadEntries{false};
 constexpr size_t kMaxAutoEntries = 1000;
+constexpr size_t kMaxStoredTarget = 512;  // characters saved for one target or query
+constexpr size_t kStoredValueBuffer = 1024;  // one numbered value always fits
 
 // ---- Settings ----
 // Default grab interval. Keep in sync with the grabMinutes default in the
@@ -292,16 +333,21 @@ std::atomic<int> g_orderMode{0};    // 0 = best match, 1 = A to Z, 2 = Z to A
 // Heading order packed in four 4-bit fields: 0 = Favorites, 1 = Recents,
 // 2 = Servers, 3 = Direct Messages. Default: Favorites, Recents, Servers, DMs.
 std::atomic<int> g_headingOrder{0x3210};
+// Scan side effects. All off by default, so a scan is a passive read of what
+// Discord already shows.
+std::atomic<bool> g_allowFolders{false};
+std::atomic<bool> g_allowDmView{false};
+std::atomic<bool> g_allowUnminimize{false};
+std::atomic<bool> g_allowAutoStart{false};
+std::mutex g_prefixMutex;  // guards g_prefix (settings thread writes, UI reads)
+std::wstring g_prefix;     // typed before "d "; empty by default
 int g_lastThemeTag = -1;  // UI thread: ElementTheme the rows were styled for
-// Set by LoadSettings (init and settings-change thread only). Each clear box
-// runs its action once, when it changes from unticked to ticked.
-bool g_clearRecentsApplied = false;
-bool g_clearFavoritesApplied = false;
-bool g_clearCacheApplied = false;
-bool g_clearAllApplied = false;
 // Serializes changes to Discord's view between the directory scan and a jump.
 std::mutex g_discordUiMutex;
 std::atomic<bool> g_jumpActive{false};
+// Incremented when a jump starts. A scan that began before the jump checks
+// this before it minimizes Discord or moves the foreground.
+std::atomic<unsigned long long> g_jumpGeneration{0};
 
 std::mutex g_threadsMutex;
 std::vector<HANDLE> g_threads;  // guarded by g_threadsMutex
@@ -334,14 +380,17 @@ UINT DetachMessage() {
     return m;
 }
 
+
 bool Stopping() {
-    return g_stopEvent && WaitForSingleObject(g_stopEvent, 0) == WAIT_OBJECT_0;
+    HANDLE stop = g_stopEvent.load();
+    return stop && WaitForSingleObject(stop, 0) == WAIT_OBJECT_0;
 }
 
 // Sleeps on the stop event, so unload does not wait for a full timeout.
 void SleepShort(DWORD ms) {
-    if (g_stopEvent)
-        WaitForSingleObject(g_stopEvent, ms);
+    HANDLE stop = g_stopEvent.load();
+    if (stop)
+        WaitForSingleObject(stop, ms);
     else
         Sleep(ms);
 }
@@ -433,7 +482,8 @@ std::wstring FindDiscordIconFile() {
 }
 
 int LogoPixels(double dip) {
-    const UINT dpi = g_host ? GetDpiForWindow(g_host) : 96;
+    HWND host = g_host.load();
+    const UINT dpi = host ? GetDpiForWindow(host) : 96;
     return std::clamp(static_cast<int>(dip * (dpi ? dpi : 96) / 96.0 + 0.5), 8, 256);
 }
 
@@ -481,6 +531,7 @@ wuxmi::WriteableBitmap RenderLogo(int target) {
     BYTE* out = nullptr;
     winrt::check_hresult(
         bitmap.PixelBuffer().as<::Windows::Storage::Streams::IBufferByteAccess>()->Buffer(&out));
+    if (!out) return nullptr;
     const double step = static_cast<double>(S) / target;
     for (int y = 0; y < target; ++y) {
         for (int x = 0; x < target; ++x) {
@@ -513,17 +564,66 @@ wuxmi::WriteableBitmap LogoSource(double dip) {
     return bitmap;
 }
 
-// ---- Recents ----
-// Stored line format: "R\t<query>" for a raw Quick Switcher query, or
-// "T\t<target>" for a normal target. Plain lines from older versions are read
-// too; a plain line that looks like "Server #channel" is a normal target.
-// Local recents limit. The shared-memory recents array (kRecentCapacity, 8)
-// keeps its layout for the companion mod.
+// ---- Recents and favorites ----
+// Windhawk storage is an INI file in portable mode. There, a line break in a
+// value may become a space (older versions) or the write is refused (newer),
+// so items are not joined with line breaks. Each item has its own numbered
+// key and a count key. One value is capped to fit the read buffer.
+// Stored value format: "R\t<query>" for a raw Quick Switcher query, or
+// "T\t<target>" for a normal target. Plain values from older versions are
+// read too; a plain value that looks like "Server #channel" is a target.
 constexpr size_t kMaxRecentSaved = 20;
+constexpr size_t kMaxFavorites = 32;
+constexpr const wchar_t* kRecentCountKey = L"discordRecentCount";
+constexpr const wchar_t* kRecentItemKey = L"discordRecentItem";
+constexpr const wchar_t* kRecentLegacyKey = L"discordRecentTargets";
+constexpr const wchar_t* kFavoriteCountKey = L"discordFavCount";
+constexpr const wchar_t* kFavoriteItemKey = L"discordFavItem";
+constexpr const wchar_t* kFavoriteLegacyKey = L"discordFavorites";
 
-// LoadRecents, LoadFavorites and the writes below must run with
-// g_recentsMutex held.
-std::vector<Recent> ParseRecents(const std::wstring& saved) {
+bool GetStoredString(const wchar_t* key, std::wstring& out) {
+    out.clear();
+    std::vector<wchar_t> buffer(kStoredValueBuffer, L'\0');
+    const size_t len = Wh_GetStringValue(key, buffer.data(), buffer.size());
+    if (len == 0 || buffer[0] == L'\0') return false;
+    out.assign(buffer.data(), wcsnlen(buffer.data(), buffer.size()));
+    return !out.empty();
+}
+
+std::wstring NumberedKey(const wchar_t* prefix, size_t index) {
+    return std::wstring(prefix) + std::to_wstring(index);
+}
+
+// One storage value must not hold a line break or a tab: portable Windhawk
+// stores values in an INI file.
+std::wstring StoredValueText(const std::wstring& text) {
+    std::wstring out = text;
+    for (auto& c : out)
+        if (c == L'\r' || c == L'\n' || c == L'\t') c = L' ';
+    return out;
+}
+
+bool RecentFromValue(const std::wstring& value, Recent& out) {
+    std::wstring line = Trim(value);
+    if (line.empty()) return false;
+    bool raw = false;
+    if (line.size() >= 2 && (line[0] == L'R' || line[0] == L'T') && line[1] == L'\t') {
+        raw = line[0] == L'R';
+        line.erase(0, 2);
+    } else if (line[0] != L'@' && line[0] != L'#' && line[0] != L'!' && line[0] != L'*' &&
+               line.find(L" #") == std::wstring::npos &&
+               line.find(L" !") == std::wstring::npos) {
+        raw = true;  // plain legacy query
+    }
+    line = Trim(std::move(line));
+    if (line.empty() || line.size() > kMaxStoredTarget) return false;
+    out = {std::move(line), raw};
+    return true;
+}
+
+// Parses the old newline-joined storage value. Kept only to move existing
+// recents and favorites to the numbered keys.
+std::vector<Recent> ParseLegacyRecents(const std::wstring& saved) {
     std::vector<Recent> items;
     for (size_t start = 0; start < saved.size();) {
         size_t end = saved.find(L'\n', start);
@@ -531,78 +631,103 @@ std::vector<Recent> ParseRecents(const std::wstring& saved) {
         std::wstring line = saved.substr(start, end - start);
         start = end + 1;
         if (!line.empty() && line.back() == L'\r') line.pop_back();
-        bool raw = false;
-        if (line.size() >= 2 && (line[0] == L'R' || line[0] == L'T') && line[1] == L'\t') {
-            raw = line[0] == L'R';
-            line.erase(0, 2);
-        } else if (!line.empty() && line[0] != L'@' && line[0] != L'#' && line[0] != L'!' &&
-                   line[0] != L'*' && line.find(L" #") == std::wstring::npos &&
-                   line.find(L" !") == std::wstring::npos) {
-            raw = true;  // legacy plain query
-        }
-        line = Trim(std::move(line));
-        if (!line.empty()) items.push_back({std::move(line), raw});
+        Recent item;
+        if (RecentFromValue(line, item)) items.push_back(std::move(item));
     }
     return items;
 }
 
-std::vector<Recent> LoadRecentList(const wchar_t* key, size_t capacity) {
-    std::vector<wchar_t> buffer(capacity, L'\0');
-    Wh_GetStringValue(key, buffer.data(), buffer.size());
-    return ParseRecents(buffer.data());
-}
-
-// Saves recents or favorites in the same line format that ParseRecents reads.
-void SaveRecentList(const wchar_t* key, const std::vector<Recent>& items) {
-    std::wstring value;
+void SaveRecentItemsLocked(const wchar_t* countKey, const wchar_t* itemKey,
+                           const wchar_t* legacyKey, const std::vector<Recent>& items) {
+    // Write items before the count, so a count never points at a partial item.
+    Wh_SetIntValue(countKey, 0);
+    size_t written = 0;
     for (auto const& r : items) {
-        value += r.rawQuery ? L"R\t" : L"T\t";
-        value += r.target;
-        value += L"\n";
+        std::wstring target = StoredValueText(r.target);
+        if (target.empty() || target.size() > kMaxStoredTarget) continue;
+        std::wstring value = r.rawQuery ? L"R\t" : L"T\t";
+        value += target;
+        Wh_SetStringValue(NumberedKey(itemKey, written).c_str(), value.c_str());
+        ++written;
     }
-    Wh_SetStringValue(key, value.c_str());
+    Wh_SetIntValue(countKey, static_cast<int>(written));
+    Wh_SetStringValue(legacyKey, L"");  // old value is no longer used
 }
 
-std::vector<Recent> LoadRecents() {
-    return LoadRecentList(L"discordRecentTargets", 4096);
+std::vector<Recent> LoadRecentItemsLocked(const wchar_t* countKey, const wchar_t* itemKey,
+                                          const wchar_t* legacyKey, size_t maxItems) {
+    std::vector<Recent> items;
+    const int count = std::clamp(Wh_GetIntValue(countKey, 0), 0, static_cast<int>(maxItems));
+    for (int i = 0; i < count && items.size() < maxItems; ++i) {
+        std::wstring value;
+        if (!GetStoredString(NumberedKey(itemKey, static_cast<size_t>(i)).c_str(), value)) continue;
+        Recent item;
+        if (RecentFromValue(value, item)) items.push_back(std::move(item));
+    }
+    if (items.empty()) {
+        // Move the old newline-joined value into numbered keys once.
+        std::vector<wchar_t> buffer(65536, L'\0');
+        Wh_GetStringValue(legacyKey, buffer.data(), buffer.size());
+        for (auto& item : ParseLegacyRecents(buffer.data())) {
+            if (items.size() >= maxItems) break;
+            items.push_back(std::move(item));
+        }
+        if (!items.empty()) SaveRecentItemsLocked(countKey, itemKey, legacyKey, items);
+    }
+    return items;
+}
+
+// In-memory copies: FindResults runs on every keystroke and must not read
+// local storage each time. All access runs with g_recentsMutex held.
+std::vector<Recent> g_recentsCache;
+std::vector<Recent> g_favoritesCache;
+bool g_recentsLoaded = false;
+bool g_favoritesLoaded = false;
+
+std::vector<Recent>& LoadRecentsLocked() {
+    if (!g_recentsLoaded) {
+        g_recentsCache = LoadRecentItemsLocked(kRecentCountKey, kRecentItemKey,
+                                               kRecentLegacyKey, kMaxRecentSaved);
+        g_recentsLoaded = true;
+    }
+    return g_recentsCache;
+}
+
+std::vector<Recent>& LoadFavoritesLocked() {
+    if (!g_favoritesLoaded) {
+        g_favoritesCache = LoadRecentItemsLocked(kFavoriteCountKey, kFavoriteItemKey,
+                                                 kFavoriteLegacyKey, kMaxFavorites);
+        g_favoritesLoaded = true;
+    }
+    return g_favoritesCache;
 }
 
 std::vector<Recent> SavedRecents() {
     std::lock_guard lock(g_recentsMutex);
-    return LoadRecents();
-}
-
-void Remember(const std::wstring& target, bool rawQuery) {
-    if (target.empty()) return;
-    std::lock_guard lock(g_recentsMutex);
-    auto items = LoadRecents();
-    std::erase_if(items, [&](Recent const& r) { return _wcsicmp(r.target.c_str(), target.c_str()) == 0; });
-    items.insert(items.begin(), {target, rawQuery});
-    if (items.size() > kMaxRecentSaved) items.resize(kMaxRecentSaved);
-    SaveRecentList(L"discordRecentTargets", items);
-}
-
-// ---- Favorites ----
-// Stored under the key discordFavorites in the same line format as recents.
-// Ctrl+Enter in the search window adds or removes the selected row.
-constexpr size_t kMaxFavorites = 32;
-
-std::vector<Recent> LoadFavorites() {
-    // Room for kMaxFavorites long names or queries.
-    return LoadRecentList(L"discordFavorites", 16384);
+    return LoadRecentsLocked();
 }
 
 std::vector<Recent> SavedFavorites() {
     std::lock_guard lock(g_recentsMutex);
-    return LoadFavorites();
+    return LoadFavoritesLocked();
+}
+
+void Remember(const std::wstring& target, bool rawQuery) {
+    if (target.empty() || target.size() > kMaxStoredTarget) return;
+    std::lock_guard lock(g_recentsMutex);
+    auto& items = LoadRecentsLocked();
+    std::erase_if(items, [&](Recent const& r) { return _wcsicmp(r.target.c_str(), target.c_str()) == 0; });
+    items.insert(items.begin(), {target, rawQuery});
+    if (items.size() > kMaxRecentSaved) items.resize(kMaxRecentSaved);
+    SaveRecentItemsLocked(kRecentCountKey, kRecentItemKey, kRecentLegacyKey, items);
 }
 
 // Adds the target to Favorites, or removes it when it is already there.
 // Returns true when the target is a favorite after the call.
 bool ToggleFavorite(const std::wstring& target, bool rawQuery) {
-    if (target.empty()) return false;
+    if (target.empty() || target.size() > kMaxStoredTarget) return false;
     std::lock_guard lock(g_recentsMutex);
-    auto items = LoadFavorites();
+    auto& items = LoadFavoritesLocked();
     const auto it = std::find_if(items.begin(), items.end(), [&](Recent const& r) {
         return _wcsicmp(r.target.c_str(), target.c_str()) == 0;
     });
@@ -614,19 +739,52 @@ bool ToggleFavorite(const std::wstring& target, bool rawQuery) {
         if (items.size() > kMaxFavorites) items.resize(kMaxFavorites);
         added = true;
     }
-    SaveRecentList(L"discordFavorites", items);
+    SaveRecentItemsLocked(kFavoriteCountKey, kFavoriteItemKey, kFavoriteLegacyKey, items);
     return added;
 }
 
 void ClearFavorites() {
     std::lock_guard lock(g_recentsMutex);
-    Wh_SetStringValue(L"discordFavorites", L"");
+    g_favoritesCache.clear();
+    g_favoritesLoaded = true;
+    SaveRecentItemsLocked(kFavoriteCountKey, kFavoriteItemKey, kFavoriteLegacyKey, {});
     ++g_directoryGeneration;  // refresh an open list
 }
 
-// ---- Discord directory read from Discord's window ----
-bool IsDiscordSearchText(const std::wstring& text) {
-    return text.size() >= 2 && (text[0] == L'd' || text[0] == L'D') && text[1] == L' ';
+// ---- Search prefix and Discord directory ----
+std::wstring SearchPrefix() {
+    std::lock_guard lock(g_prefixMutex);
+    return g_prefix;
+}
+
+// Keeps the prefix short and free of spaces. "none" or "empty" clears it.
+void SetSearchPrefix(std::wstring raw) {
+    std::wstring clean;
+    for (wchar_t c : Trim(std::move(raw))) {
+        if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n' || c < 0x20) continue;
+        clean.push_back(c);
+    }
+    if (clean.size() > 8) clean.resize(8);
+    if (_wcsicmp(clean.c_str(), L"none") == 0 || _wcsicmp(clean.c_str(), L"empty") == 0)
+        clean.clear();
+    std::lock_guard lock(g_prefixMutex);
+    g_prefix = std::move(clean);
+}
+
+std::wstring SearchTrigger() {
+    return SearchPrefix() + L"d ";
+}
+
+// True for "<prefix>d <text>". "d" without the space does nothing. When query
+// is given, it receives the text after the space.
+bool IsDiscordSearchText(const std::wstring& text, std::wstring* query = nullptr) {
+    const std::wstring prefix = SearchPrefix();
+    if (text.size() < prefix.size() + 2) return false;
+    if (text.compare(0, prefix.size(), prefix) != 0) return false;
+    const size_t i = prefix.size();
+    if ((text[i] != L'd' && text[i] != L'D') || text[i + 1] != L' ') return false;
+    if (query) *query = text.substr(i + 2);
+    return true;
 }
 
 // Cleans invisible characters, non-breaking spaces and repeated spaces so
@@ -951,11 +1109,9 @@ bool IsReservedDmUiName(const std::wstring& lowerName) {
     return IsReservedServerName(lowerName);
 }
 
-// Single check for reserved control labels, used by recents, the cached
-// directory, the companion directory and the rail. When directMessage is true
-// it also checks DM-only control names such as Friends, Spam and Pending.
-// Guild names from discord-guilds.txt come from Discord itself and skip this
-// check.
+// Single check for reserved control labels, used by the cached directory and
+// the rail. When directMessage is true it also checks DM-only control names
+// such as Friends, Spam and Pending.
 bool IsReservedEntryLabel(const std::wstring& rawLabel, bool directMessage) {
     const std::wstring value = Trim(StripBidi(rawLabel));
     if (value.empty()) return true;
@@ -1012,46 +1168,78 @@ std::wstring ParseDmName(const std::wstring& raw) {
     return name;
 }
 
-// Cached servers and direct messages, stored as "S\t<server>" or
-// "D\t<user>" lines under the discordAutoDirectory key. The cache lives in
-// memory after the first read, so FindResults does not touch local storage
-// for every keystroke.
+// Cached servers and direct messages. Each item is stored as "S\t<server>"
+// or "D\t<user>" under its own numbered key, with a count key, so no value
+// holds a line break or exceeds the read buffer. The cache lives in memory
+// after the first read, so FindResults does not touch local storage for every
+// keystroke.
+constexpr const wchar_t* kDirCountKey = L"discordDirCount";
+constexpr const wchar_t* kDirItemKey = L"discordDirItem";
+constexpr const wchar_t* kDirLegacyKey = L"discordAutoDirectory";
+
+void SaveAutoDirectoryLocked();
+
 void EnsureAutoDirectoryLoadedLocked() {
     if (g_autoDirectoryLoaded) return;
     g_autoDirectoryLoaded = true;
-    std::vector<wchar_t> buffer(65536, L'\0');
-    Wh_GetStringValue(L"discordAutoDirectory", buffer.data(), buffer.size());
-    const std::wstring saved = buffer.data();
-    for (size_t start = 0; start < saved.size();) {
-        size_t end = saved.find(L'\n', start);
-        if (end == std::wstring::npos) end = saved.size();
-        std::wstring line = saved.substr(start, end - start);
-        start = end + 1;
-        if (!line.empty() && line.back() == L'\r') line.pop_back();
-        if (line.size() < 3 || line[1] != L'\t') continue;
-        DWORD kind = 0;
-        if (line[0] == L'S') kind = kKindServer;
-        else if (line[0] == L'D') kind = kKindDirectMessage;
-        if (!kind) continue;
-        std::wstring name = Trim(line.substr(2));
-        if (kind == kKindServer) name = CleanServerName(name);
-        if (name.empty()) continue;
+    auto addItem = [&](DWORD kind, std::wstring name) {
+        if (kind != kKindServer && kind != kKindDirectMessage) return;
+        if (kind == kKindServer) name = CleanServerName(std::move(name));
+        name = Trim(std::move(name));
+        if (name.empty() || name.size() > kMaxStoredTarget) return;
         const std::wstring lower = Lower(name);
         if (IsReservedEntryLabel(name, kind == kKindDirectMessage) || IsBadgeOnlyName(lower))
-            continue;
-        if (g_autoDirectory.size() >= kMaxAutoEntries) break;
+            return;
+        if (g_autoDirectory.size() >= kMaxAutoEntries) return;
         g_autoDirectory.push_back({std::move(name), kind});
+    };
+    const int count =
+        std::clamp(Wh_GetIntValue(kDirCountKey, 0), 0, static_cast<int>(kMaxAutoEntries));
+    for (int i = 0; i < count && g_autoDirectory.size() < kMaxAutoEntries; ++i) {
+        std::wstring value;
+        if (!GetStoredString(NumberedKey(kDirItemKey, static_cast<size_t>(i)).c_str(), value))
+            continue;
+        if (value.size() < 3 || value[1] != L'\t') continue;
+        const DWORD kind = value[0] == L'S'   ? kKindServer
+                           : value[0] == L'D' ? kKindDirectMessage
+                                              : 0;
+        addItem(kind, Trim(value.substr(2)));
+    }
+    if (g_autoDirectory.empty()) {
+        // Move the old newline-joined value into numbered keys once.
+        std::vector<wchar_t> buffer(65536, L'\0');
+        Wh_GetStringValue(kDirLegacyKey, buffer.data(), buffer.size());
+        const std::wstring saved = buffer.data();
+        for (size_t start = 0; start < saved.size() && g_autoDirectory.size() < kMaxAutoEntries;) {
+            size_t end = saved.find(L'\n', start);
+            if (end == std::wstring::npos) end = saved.size();
+            std::wstring line = saved.substr(start, end - start);
+            start = end + 1;
+            if (!line.empty() && line.back() == L'\r') line.pop_back();
+            if (line.size() < 3 || line[1] != L'\t') continue;
+            const DWORD kind = line[0] == L'S'   ? kKindServer
+                               : line[0] == L'D' ? kKindDirectMessage
+                                                  : 0;
+            addItem(kind, Trim(line.substr(2)));
+        }
+        if (!g_autoDirectory.empty()) SaveAutoDirectoryLocked();
     }
 }
 
 void SaveAutoDirectoryLocked() {
-    std::wstring value;
+    // Write items before the count, so a count never points at a partial item.
+    Wh_SetIntValue(kDirCountKey, 0);
+    size_t written = 0;
     for (auto const& entry : g_autoDirectory) {
-        value += entry.kind == kKindServer ? L"S\t" : L"D\t";
-        value += entry.name;
-        value += L'\n';
+        std::wstring name = StoredValueText(entry.name);
+        if (name.empty() || name.size() > kMaxStoredTarget) continue;
+        std::wstring value = entry.kind == kKindServer ? L"S\t" : L"D\t";
+        value += name;
+        Wh_SetStringValue(NumberedKey(kDirItemKey, written).c_str(), value.c_str());
+        ++written;
     }
-    Wh_SetStringValue(L"discordAutoDirectory", value.c_str());
+    Wh_SetIntValue(kDirCountKey, static_cast<int>(written));
+    Wh_SetStringValue(kDirLegacyKey, L"");  // old value is no longer used
 }
 
 std::vector<AutoEntry> AutoDirectorySnapshot() {
@@ -1112,7 +1300,9 @@ void UpdateAutoDirectory(bool gotServers, const std::vector<std::wstring>& serve
 
 void ClearRecents() {
     std::lock_guard lock(g_recentsMutex);
-    Wh_SetStringValue(L"discordRecentTargets", L"");
+    g_recentsCache.clear();
+    g_recentsLoaded = true;
+    SaveRecentItemsLocked(kRecentCountKey, kRecentItemKey, kRecentLegacyKey, {});
     ++g_directoryGeneration;  // refresh an open list
 }
 
@@ -1121,7 +1311,8 @@ void ClearSavedDirectory() {
     std::lock_guard lock(g_directoryMutex);
     g_autoDirectory.clear();
     g_autoDirectoryLoaded = true;
-    Wh_SetStringValue(L"discordAutoDirectory", L"");
+    Wh_SetIntValue(kDirCountKey, 0);
+    Wh_SetStringValue(kDirLegacyKey, L"");
     ++g_directoryGeneration;
     g_lastScanTick.store(0);
     g_lastDmRefreshAt.store(0);
@@ -1200,20 +1391,13 @@ int ParseHeadingOrder(const std::wstring& text) {
 // Reads a string setting and returns the index of the matching choice, or 0
 // when the value is empty or unknown.
 int ReadChoiceSetting(const wchar_t* key, std::initializer_list<const wchar_t*> choices) {
-    PCWSTR value = Wh_GetStringSetting(key);
-    int result = 0;
-    if (value) {
-        int index = 0;
-        for (const wchar_t* choice : choices) {
-            if (!_wcsicmp(value, choice)) {
-                result = index;
-                break;
-            }
-            ++index;
-        }
+    const WindhawkUtils::StringSetting value = WindhawkUtils::StringSetting::make(key);
+    int index = 0;
+    for (const wchar_t* choice : choices) {
+        if (!_wcsicmp(value.get(), choice)) return index;
+        ++index;
     }
-    Wh_FreeStringSetting(value);
-    return result;
+    return 0;
 }
 
 void LoadSettings() {
@@ -1226,39 +1410,54 @@ void LoadSettings() {
     g_searchMode.store(searchMode);
     const int orderMode = ReadChoiceSetting(L"orderBy", {L"match", L"az", L"za"});
     g_orderMode.store(orderMode);
-    PCWSTR heading = Wh_GetStringSetting(L"headingOrder");
-    const int headingOrder = ParseHeadingOrder(heading ? std::wstring(heading) : std::wstring());
-    Wh_FreeStringSetting(heading);
+    const WindhawkUtils::StringSetting prefix =
+        WindhawkUtils::StringSetting::make(L"searchPrefix");
+    SetSearchPrefix(prefix.get());
+    const WindhawkUtils::StringSetting heading =
+        WindhawkUtils::StringSetting::make(L"headingOrder");
+    const int headingOrder = ParseHeadingOrder(heading.get());
     g_headingOrder.store(headingOrder);
     const int recentLimit =
         std::clamp(Wh_GetIntSetting(L"recentCount"), 0, static_cast<int>(kMaxRecentSaved));
     g_recentLimit.store(recentLimit);
+    g_allowFolders.store(Wh_GetIntSetting(L"allowFolders") != 0);
+    g_allowDmView.store(Wh_GetIntSetting(L"allowDmView") != 0);
+    g_allowUnminimize.store(Wh_GetIntSetting(L"allowUnminimize") != 0);
+    g_allowAutoStart.store(Wh_GetIntSetting(L"allowAutoStart") != 0);
 
     // A clear box runs its action once, when it changes from unticked to
-    // ticked. Remember the new state so a still-ticked box does not run again.
-    auto runClearOnce = [](bool checked, bool& applied) {
-        const bool run = checked && !applied;
-        applied = checked;
-        return run;
+    // ticked. The "done" state is saved, so a box left ticked does not clear
+    // again after Explorer restarts or a mod update. Unticking and saving
+    // clears the state so the next tick can run again.
+    auto takeClearAction = [](bool checked, const wchar_t* stateKey) {
+        const bool applied = Wh_GetIntValue(stateKey, 0) != 0;
+        if (checked && !applied) {
+            Wh_SetIntValue(stateKey, 1);
+            return true;
+        }
+        if (!checked && applied) Wh_SetIntValue(stateKey, 0);
+        return false;
     };
-    if (runClearOnce(Wh_GetIntSetting(L"clearRecents") != 0, g_clearRecentsApplied)) {
+    if (takeClearAction(Wh_GetIntSetting(L"clearRecents") != 0, L"discordClearRecentsState")) {
         ClearRecents();
         Wh_Log(L"history cleared: recent destinations");
     }
-    if (runClearOnce(Wh_GetIntSetting(L"clearFavorites") != 0, g_clearFavoritesApplied)) {
+    if (takeClearAction(Wh_GetIntSetting(L"clearFavorites") != 0, L"discordClearFavoritesState")) {
         ClearFavorites();
-        Wh_Log(L"history cleared: favourites");
+        Wh_Log(L"history cleared: Favorites");
     }
-    if (runClearOnce(Wh_GetIntSetting(L"clearCache") != 0, g_clearCacheApplied))
+    if (takeClearAction(Wh_GetIntSetting(L"clearCache") != 0, L"discordClearCacheState"))
         ClearSavedDirectory();
-    if (runClearOnce(Wh_GetIntSetting(L"clearAll") != 0, g_clearAllApplied)) {
+    if (takeClearAction(Wh_GetIntSetting(L"clearAll") != 0, L"discordClearAllState")) {
         ClearRecents();
         ClearFavorites();
         ClearSavedDirectory();
     }
     ++g_directoryGeneration;  // an open list picks up settings changes at once
-    Wh_Log(L"settings: grab every %d min, searchFor=%d, recents=%d, order=%d, headings=0x%X",
-           minutes, searchMode, recentLimit, orderMode, headingOrder);
+    Wh_Log(L"settings: prefix='%s', grab every %d min, searchFor=%d, recents=%d, order=%d, headings=0x%X, folders=%d, dmView=%d, unminimize=%d, autoStart=%d",
+           SearchPrefix().c_str(), minutes, searchMode, recentLimit, orderMode, headingOrder,
+           g_allowFolders.load() ? 1 : 0, g_allowDmView.load() ? 1 : 0,
+           g_allowUnminimize.load() ? 1 : 0, g_allowAutoStart.load() ? 1 : 0);
 }
 
 // ---- Destinations ----
@@ -1294,70 +1493,6 @@ int EntryRank(const std::wstring& label, const std::wstring& target, const std::
     if (labelRank < 0) return 3 + targetRank;
     if (targetRank < 0) return labelRank;
     return std::min(labelRank, targetRank + 1);
-}
-
-// Splits the guild list text into server names: one name per line, blank lines
-// and lines that start with '#' are skipped, duplicates are removed. The names
-// come from Discord itself, so they are only trimmed (state cleaning and the
-// reserved-control filter do not apply).
-std::vector<std::wstring> ParseGuildList(const std::wstring& text) {
-    std::vector<std::wstring> names;
-    for (size_t start = 0; start < text.size();) {
-        size_t end = text.find(L'\n', start);
-        if (end == std::wstring::npos) end = text.size();
-        std::wstring line = Trim(text.substr(start, end - start));
-        start = end + 1;
-        if (!line.empty() && line[0] == L'\uFEFF') line = Trim(line.substr(1));
-        if (line.empty() || line[0] == L'#') continue;
-        bool seen = false;
-        for (auto const& old : names)
-            if (_wcsicmp(old.c_str(), line.c_str()) == 0) {
-                seen = true;
-                break;
-            }
-        if (!seen) names.push_back(line);
-    }
-    return names;
-}
-
-// Reads the server list written by the official OAuth2 sign-in app:
-// <mod storage>\discord-guilds.txt, one server name per line. The parser
-// accepts UTF-8 (with or without a byte order mark) and UTF-16 little endian
-// with a byte order mark.
-std::vector<std::wstring> ReadGuildListFile() {
-    wchar_t storage[1024]{};
-    const size_t len = Wh_GetModStoragePath(storage, ARRAYSIZE(storage));
-    if (len == 0 || len >= ARRAYSIZE(storage)) return {};
-    std::wstring path(storage, len);
-    if (path.back() != L'\\' && path.back() != L'/') path += L'\\';
-    path += kGuildListFile;
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return {};
-    LARGE_INTEGER size{};
-    if (!GetFileSizeEx(file, &size) || size.QuadPart <= 0 || size.QuadPart > 262144) {
-        CloseHandle(file);
-        return {};
-    }
-    std::string bytes(static_cast<size_t>(size.QuadPart), '\0');
-    DWORD read = 0;
-    const BOOL ok = ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr);
-    CloseHandle(file);
-    if (!ok || read == 0) return {};
-    bytes.resize(read);
-    std::wstring text;
-    if (bytes.size() >= 3 && static_cast<unsigned char>(bytes[0]) == 0xEF &&
-        static_cast<unsigned char>(bytes[1]) == 0xBB && static_cast<unsigned char>(bytes[2]) == 0xBF) {
-        text = winrt::to_hstring(std::string_view(bytes).substr(3)).c_str();
-    } else if (bytes.size() >= 2 && static_cast<unsigned char>(bytes[0]) == 0xFF &&
-               static_cast<unsigned char>(bytes[1]) == 0xFE) {
-        const size_t chars = (bytes.size() - 2) / 2;
-        text.resize(chars);
-        if (chars) memcpy(text.data(), bytes.data() + 2, chars * 2);
-    } else {
-        text = winrt::to_hstring(std::string_view(bytes)).c_str();
-    }
-    return ParseGuildList(text);
 }
 
 std::vector<Result> FindResults(const std::wstring& query) {
@@ -1452,70 +1587,15 @@ std::vector<Result> FindResults(const std::wstring& query) {
         ranked.push_back({{label, KindSubtitle(kind), std::move(target), false, false}, rank, dm});
     };
     if (!recentsOnly) {
-        // Servers and direct messages read from the Discord window.
+        // Servers and direct messages read from the Discord window. The cached
+        // entries are already filtered on load and save, so FindResults does
+        // not run the name heuristics again for every keystroke.
         for (auto const& entry : AutoDirectorySnapshot()) {
             const std::wstring target =
                 entry.kind == kKindServer ? L"*" + entry.name : L"@" + entry.name;
-            addEntry(entry.name, target, entry.kind, true);
-        }
-        // Servers from the official OAuth2 sign-in list (one name per line).
-        // These names come from Discord itself, so the reserved-control filter
-        // is skipped.
-        for (auto const& name : ReadGuildListFile())
-            addEntry(name, L"*" + name, kKindServer, false);
-    }
-
-    // Shared directory from the companion mod. Server and DM rows are kept;
-    // channel rows are skipped.
-    struct SharedRow {
-        std::wstring label, target;
-        DWORD kind;
-    };
-    std::vector<SharedRow> sharedRows;
-    std::vector<Recent> sharedRecents;
-    HANDLE mutex = OpenMutexW(SYNCHRONIZE | MUTEX_MODIFY_STATE, FALSE, L"Local\\WindhawkDiscordDirectoryLock");
-    HANDLE map = OpenFileMappingW(FILE_MAP_READ, FALSE, L"Local\\WindhawkDiscordDirectoryV1");
-    auto* shared = map ? static_cast<const SharedDirectory*>(
-                             MapViewOfFile(map, FILE_MAP_READ, 0, 0, sizeof(SharedDirectory)))
-                       : nullptr;
-    if (mutex && shared) {
-        const DWORD wait = WaitForSingleObject(mutex, 20);
-        if (wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED) {
-            if (shared->signature == kSignature) {
-                for (DWORD i = 0; i < std::min(shared->recentCount, kRecentCapacity); ++i)
-                    sharedRecents.push_back(
-                        {std::wstring(shared->recents[i], wcsnlen(shared->recents[i], 128)), false});
-                for (DWORD i = 0; i < std::min(shared->count, kCapacity); ++i) {
-                    auto const& e = shared->entries[i];
-                    std::wstring label(e.label, wcsnlen(e.label, 96));
-                    std::wstring target(e.target, wcsnlen(e.target, 128));
-                    if (label.empty() || target.empty()) continue;
-                    if (e.kind != kKindServer && e.kind != kKindDirectMessage) continue;
-                    sharedRows.push_back({std::move(label), std::move(target), e.kind});
-                }
-            }
-            ReleaseMutex(mutex);
+            addEntry(entry.name, target, entry.kind, false);
         }
     }
-    if (shared) UnmapViewOfFile(shared);
-    if (map) CloseHandle(map);
-    if (mutex) CloseHandle(mutex);
-    for (auto& r : sharedRecents) {
-        // Companion recents hold channel ("Server #channel"), direct message
-        // ("@user") and server targets. Keep server and DM targets only.
-        if (r.target.empty() || r.target[0] == L'#' || r.target[0] == L'!') continue;
-        if (r.target[0] == L'@') {
-            addRecent(r);
-            continue;
-        }
-        if (r.target[0] != L'*' && (r.target.find(L" #") != std::wstring::npos ||
-                                    r.target.find(L" !") != std::wstring::npos))
-            continue;
-        if (r.target[0] != L'*') r.target.insert(0, 1, L'*');
-        addRecent(r);
-    }
-    if (!recentsOnly)
-        for (auto const& row : sharedRows) addEntry(row.label, row.target, row.kind, true);
 
     std::stable_sort(ranked.begin(), ranked.end(),
                      [](Ranked const& a, Ranked const& b) { return a.rank < b.rank; });
@@ -1649,8 +1729,8 @@ bool CtrlK() {
 // ---- UI Automation used to check Discord's Quick Switcher ----
 struct ComScope {
     bool initialized = false;
-    ComScope() {
-        const HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    explicit ComScope(DWORD model = COINIT_MULTITHREADED) {
+        const HRESULT hr = CoInitializeEx(nullptr, model);
         initialized = SUCCEEDED(hr);
     }
     ~ComScope() {
@@ -1696,6 +1776,13 @@ bool SetupSwitcher(Switcher& s, HWND discord) {
     if (FAILED(created) || !s.uia) {
         Wh_Log(L"UI Automation is unavailable: %08X", static_cast<unsigned>(created));
         return false;
+    }
+    // Short timeouts bound a call into a hung Discord, so unload does not wait
+    // for UIA's long default timeout.
+    winrt::com_ptr<IUIAutomation2> uia2;
+    if (SUCCEEDED(s.uia->QueryInterface(IID_IUIAutomation2, uia2.put_void())) && uia2) {
+        uia2->put_ConnectionTimeout(2000);
+        uia2->put_TransactionTimeout(5000);
     }
     const HRESULT rootHr = s.uia->ElementFromHandle(discord, s.root.put());
     if (FAILED(rootHr) || !s.root) {
@@ -2551,6 +2638,14 @@ void LearnFolderMembers(Switcher const& s, const ServerTree& tree,
         for (auto& f : folders) useLabel(f, L"busy", false);
         return;
     }
+    if (!g_allowFolders.load()) {
+        // Passive scan: do not open folders. An expanded folder already shows
+        // its servers in the rail candidates, so only a collapsed folder falls
+        // back to the names in its label.
+        Wh_Log(L"directory: folder scan is off; %zu folders not opened", unresolved);
+        for (auto& f : folders) useLabel(f, L"folder scan is off", false);
+        return;
+    }
     if (GetForegroundWindow() == s.discord) {
         Wh_Log(L"directory: server folders not opened while Discord is in front");
         for (auto& f : folders) useLabel(f, L"Discord in front", false);
@@ -2664,7 +2759,7 @@ LONG RailRightOf(const ServerTree& tree, IUIAutomationElement* home) {
 // ExpandCollapsePattern can report success without closing Discord's folder,
 // the folder state is checked again, then a click is tried. The folder is
 // looked up by label before each try because its element can go stale.
-bool CloseFolder(Switcher const& s, const FolderInfo& folder) {
+bool CloseFolder(Switcher const& s, const FolderInfo& folder, unsigned long long scanGeneration) {
     auto stillOpen = [&](const std::vector<RailCandidate>& candidates) {
         // Fresh candidates are the truth. The old handle is used only when
         // no current folder matches the old label.
@@ -2680,7 +2775,8 @@ bool CloseFolder(Switcher const& s, const FolderInfo& folder) {
         return folder.element && FolderIsExpanded(folder.element.get());
     };
     for (int method = 0; method < 4; ++method) {
-        if (Stopping()) return false;
+        if (Stopping() || g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration)
+            return false;
         ServerTree cur = ReadServerTree(s, true);
         auto candidates = CollectRailCandidates(s, cur);
         if (!stillOpen(candidates)) return true;
@@ -2749,6 +2845,7 @@ bool CloseFolder(Switcher const& s, const FolderInfo& folder) {
         }
         if (!tried) continue;
         for (int i = 0; i < 12 && !Stopping(); ++i) {
+            if (g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration) return false;
             SleepShort(100);
             ServerTree now = ReadServerTree(s, true);
             auto nowCandidates = CollectRailCandidates(s, now);
@@ -2759,24 +2856,34 @@ bool CloseFolder(Switcher const& s, const FolderInfo& folder) {
 }
 
 void CollapseFolders(Switcher const& s, const std::vector<FolderInfo>& folders,
-                     const std::vector<std::wstring>& openedKeys) {
+                     const std::vector<std::wstring>& openedKeys,
+                     unsigned long long scanGeneration) {
     if (openedKeys.empty()) return;
     std::unique_lock<std::mutex> lock(g_discordUiMutex, std::defer_lock);
     // A jump can hold this lock while it brings Discord forward and uses
-    // Quick Switcher. Wait for it, then close the folders behind the jump.
+    // Quick Switcher. Do not close folders after a jump started: that would
+    // change Discord's rail while the user is working in it.
     for (int i = 0; i < 250 && !lock.owns_lock() && !Stopping(); ++i) {
-        lock.try_lock();
+        if (g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration) {
+            Wh_Log(L"directory: jump started; leaving %zu server folders open", openedKeys.size());
+            return;
+        }
+        (void)lock.try_lock();
         if (!lock.owns_lock()) SleepShort(100);
     }
     if (!lock.owns_lock()) {
         Wh_Log(L"directory: could not collapse %zu server folders (Discord busy)", openedKeys.size());
         return;
     }
+    if (g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration) {
+        Wh_Log(L"directory: jump started; leaving %zu server folders open", openedKeys.size());
+        return;
+    }
     size_t failed = 0;
     for (auto const& key : openedKeys) {
-        if (Stopping()) {
-            ++failed;
-            continue;
+        if (Stopping() || g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration) {
+            Wh_Log(L"directory: jump started; leaving %zu server folders open", openedKeys.size());
+            return;
         }
         const FolderInfo* folder = nullptr;
         for (auto const& f : folders)
@@ -2785,7 +2892,7 @@ void CollapseFolders(Switcher const& s, const std::vector<FolderInfo>& folders,
                 break;
             }
         if (!folder) continue;
-        if (!CloseFolder(s, *folder)) {
+        if (!CloseFolder(s, *folder, scanGeneration)) {
             ++failed;
             Wh_Log(L"directory: folder still open '%s'", folder->label.c_str());
         }
@@ -3092,6 +3199,7 @@ bool SwitchToDmViewAndRead(Switcher const& s, const ServerTree& tree,
                            std::vector<std::wstring>& dms,
                            std::vector<std::wstring>& openedFolders) {
     if (!tree.root || g_jumpActive.load()) return false;
+    if (!g_allowDmView.load()) return false;  // passive scan: keep Discord's view
     std::unique_lock<std::mutex> uiLock(g_discordUiMutex, std::try_to_lock);
     if (!uiLock.owns_lock()) return false;
     if (GetForegroundWindow() == s.discord) return false;  // do not disturb active Discord
@@ -3320,6 +3428,7 @@ bool SwitchToDmViewAndRead(Switcher const& s, const ServerTree& tree,
 }
 
 void ScanDiscordDirectory(Switcher& s) {
+    const unsigned long long scanGeneration = g_jumpGeneration.load();
     ServerTree tree = ReadServerTree(s);
     CollectRailItems(s, tree);
     std::vector<RailCandidate> candidates = CollectRailCandidates(s, tree);
@@ -3379,7 +3488,7 @@ void ScanDiscordDirectory(Switcher& s) {
     // runs but finds no DMs still records the time, so an empty DM list does
     // not start a switch on each scan.
     const bool dmDue = lastDm == 0 || now - lastDm >= g_grabIntervalMs.load();
-    if (dms.empty() && dmDue) {
+    if (dms.empty() && dmDue && g_allowDmView.load()) {
         std::vector<std::wstring> scraped;
         if (SwitchToDmViewAndRead(s, tree, selectedName, folders, scraped, openedFolders)) {
             dms = std::move(scraped);
@@ -3387,7 +3496,7 @@ void ScanDiscordDirectory(Switcher& s) {
             Wh_Log(L"directory scan: selected Discord server not found for DM view restore");
         }
     }
-    CollapseFolders(s, folders, openedFolders);
+    CollapseFolders(s, folders, openedFolders, scanGeneration);
     const bool hadEntries = !servers.empty() || !dms.empty();
     g_lastScanHadEntries.store(hadEntries);
     UpdateAutoDirectory(!servers.empty(), servers, !dms.empty(), dms);
@@ -3403,17 +3512,27 @@ void RestoreForeground(HWND foreground, HWND exclude) {
 }
 
 // A Discord started by the scan that is slow to show its window: wait for the
-// window, then minimize it so it does not stay open after the grab.
-DWORD WINAPI MinimizeSlowDiscordThread(void*) {
+// window, then minimize it so it does not stay open after the grab. The
+// thread is tracked in g_threads so unload waits for it.
+struct MinimizeSlowRequest {
+    unsigned long long jumpGeneration = 0;
+};
+
+DWORD WINAPI MinimizeSlowDiscordThread(void* param) {
+    std::unique_ptr<MinimizeSlowRequest> request(static_cast<MinimizeSlowRequest*>(param));
+    const unsigned long long generation = request->jumpGeneration;
     for (int i = 0; i < 900 && !Stopping(); ++i) {
+        if (g_jumpActive.load() || g_jumpGeneration.load() != generation) return 0;
         HWND discord = FindDiscordWindow();
         if (!discord) {
             SleepShort(100);
             continue;
         }
         SleepShort(2000);
+        if (Stopping() || g_jumpActive.load() || g_jumpGeneration.load() != generation) return 0;
         HWND target = FindDiscordWindow();
         if (!target) target = discord;
+        if (GetForegroundWindow() == target) return 0;  // a jump or the user opened it
         ShowWindow(target, SW_MINIMIZE);
         if (discord != target && IsWindow(discord)) ShowWindow(discord, SW_MINIMIZE);
         return 0;
@@ -3421,11 +3540,48 @@ DWORD WINAPI MinimizeSlowDiscordThread(void*) {
     return 0;
 }
 
+// UI Automation worker threads must use an MTA, so the shell call runs on its
+// own short-lived STA thread and the caller waits for it. SEE_MASK_FLAG_NO_UI
+// stops Windows from showing an app-picker dialog when Discord is missing.
+struct ShellLaunchRequest {
+    int showCommand = 0;
+    bool ok = false;
+};
+
+DWORD WINAPI ShellLaunchThread(void* param) {
+    auto* request = static_cast<ShellLaunchRequest*>(param);
+    ComScope shellCom(COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    info.fMask = SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
+    info.lpVerb = L"open";
+    info.lpFile = L"discord://";
+    info.nShow = request->showCommand;
+    request->ok = ShellExecuteExW(&info) != FALSE;
+    if (!request->ok) Wh_Log(L"could not start Discord (%lu)", GetLastError());
+    return 0;
+}
+
+bool OpenDiscordUri(int showCommand) {
+    ShellLaunchRequest request{showCommand, false};
+    HANDLE thread = CreateThread(nullptr, 0, ShellLaunchThread, &request, 0, nullptr);
+    if (!thread) {
+        Wh_Log(L"could not start Discord (no thread: %lu)", GetLastError());
+        return false;
+    }
+    WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    return request.ok;
+}
+
 DWORD WINAPI DirectoryThread(void*) {
     struct Reset {
         ~Reset() { g_scanRunning.store(false); }
     } reset;
     if (Stopping()) return 0;
+    // UI Automation needs an MTA worker thread.
+    ComScope com;
+    const unsigned long long scanGeneration = g_jumpGeneration.load();
     HWND previousForeground = GetForegroundWindow();
     HWND discord = FindDiscordWindow();
     bool launchedByUs = false;
@@ -3434,28 +3590,25 @@ DWORD WINAPI DirectoryThread(void*) {
         for (auto const& entry : AutoDirectorySnapshot()) {
             if (entry.kind == kKindServer) haveServers = true;
         }
-        if (!haveServers) haveServers = !ReadGuildListFile().empty();
-        // When Discord is closed and the saved server list is empty, start it
-        // minimized so the directory scan can read the servers and DMs.
+        // Start Discord only when the user turned that option on.
         static std::atomic<ULONGLONG> lastLaunch{0};
         const ULONGLONG now = GetTickCount64();
         const ULONGLONG launchedAt = lastLaunch.load();
-        if (!haveServers && (launchedAt == 0 || now - launchedAt > 60000)) {
+        if (!haveServers && g_allowAutoStart.load() && !g_jumpActive.load() &&
+            (launchedAt == 0 || now - launchedAt > 60000)) {
             lastLaunch.store(now);
             Wh_Log(L"directory scan: Discord is not open, starting it minimized");
-            const HINSTANCE launched =
-                ShellExecuteW(nullptr, L"open", L"discord://", nullptr, nullptr, SW_SHOWMINNOACTIVE);
-            if (reinterpret_cast<INT_PTR>(launched) <= 32) {
-                Wh_Log(L"directory scan: could not start Discord (%lld)",
-                       static_cast<long long>(reinterpret_cast<INT_PTR>(launched)));
-            } else {
+            if (OpenDiscordUri(SW_SHOWMINNOACTIVE)) {
                 launchedByUs = true;
                 for (int i = 0; i < 250 && !Stopping(); ++i) {
+                    if (g_jumpActive.load()) break;
                     SleepShort(100);
                     discord = FindDiscordWindow();
                     if (discord) break;
                 }
                 if (discord) {
+                    // This scan started Discord, so minimize it even when the
+                    // un-minimize option is off: the user did not open it.
                     ShowWindow(discord, SW_MINIMIZE);
                     RestoreForeground(previousForeground, discord);
                     SleepShort(2500);
@@ -3463,54 +3616,68 @@ DWORD WINAPI DirectoryThread(void*) {
             }
         }
         if (!discord) {
-            Wh_Log(L"directory scan: Discord window not found");
-            if (launchedByUs) {
+            if (launchedByUs) Wh_Log(L"directory scan: Discord window not found yet");
+            else if (!g_allowAutoStart.load())
+                Wh_Log(L"directory scan: Discord is not open (auto-start is off)");
+            else Wh_Log(L"directory scan: Discord window not found");
+            if (launchedByUs && !g_jumpActive.load() && g_jumpGeneration.load() == scanGeneration) {
                 // Very slow cold start: keep watching for the window and
                 // minimize it when it shows, so it does not stay open.
-                HANDLE helper = CreateThread(nullptr, 0, MinimizeSlowDiscordThread, nullptr, 0, nullptr);
-                if (helper) CloseHandle(helper);
+                auto* request = new MinimizeSlowRequest{scanGeneration};
+                HANDLE helper = CreateThread(nullptr, 0, MinimizeSlowDiscordThread, request, 0, nullptr);
+                if (helper) {
+                    std::lock_guard lock(g_threadsMutex);
+                    g_threads.push_back(helper);
+                } else {
+                    delete request;
+                }
             }
             return 0;
         }
     }
     const bool wasIconic = IsIconic(discord) != FALSE;
-    // Discord was minimized, or this scan started Discord (closed before):
-    // show it behind other windows for the scan, then minimize it again when
-    // the scan ends. A freshly started Discord can replace its main window
-    // while it loads, so the window is looked up again when minimizing; this
-    // is why a started Discord could stay open after the grab.
+    // With the option on, a minimized Discord (or one started by this scan) is
+    // shown behind other windows for the scan, then minimized again when the
+    // scan ends. A jump that starts during the scan cancels that restore.
     struct RestoreMinimized {
         HWND window{};
         HWND foreground{};
+        HWND foregroundAfterShow{};
+        unsigned long long jumpGeneration = 0;
         bool active = false;
         ~RestoreMinimized() {
             if (!active) return;
+            if (g_jumpGeneration.load() != jumpGeneration) return;  // a jump took over
             HWND target = FindDiscordWindow();
             if (!target && window && IsWindow(window)) target = window;
+            HWND fg = GetForegroundWindow();
+            if (target && fg == target) return;  // Discord is in front; leave it
             if (target) ShowWindow(target, SW_MINIMIZE);
             if (window && IsWindow(window) && window != target) ShowWindow(window, SW_MINIMIZE);
-            if (foreground && foreground != target && IsWindow(foreground))
+            // Give the foreground back only when it is still what the scan left.
+            if (foreground && IsWindow(foreground) && fg == foregroundAfterShow)
                 SetForegroundWindow(foreground);
         }
     } minimized;
-    if ((wasIconic || launchedByUs) && discord) {
-        // A minimized window, or one started by this scan (for example after a
-        // slow cold start), has no usable element bounds and ignores posted
-        // clicks. Show it without activation at the bottom of the z-order for
-        // the scan, then minimize it again when this thread ends.
+    if ((wasIconic || launchedByUs) && discord && g_allowUnminimize.load()) {
+        if (Stopping() || g_jumpActive.load() || g_jumpGeneration.load() != scanGeneration)
+            return 0;
+        // A minimized window has no usable element bounds and ignores posted
+        // clicks. Show it without activation at the bottom of the z-order.
         ShowWindow(discord, SW_SHOWNOACTIVATE);
         SetWindowPos(discord, HWND_BOTTOM, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         RestoreForeground(previousForeground, discord);
         minimized.window = discord;
         minimized.foreground = previousForeground;
+        minimized.foregroundAfterShow = GetForegroundWindow();
+        minimized.jumpGeneration = scanGeneration;
         minimized.active = true;
         SleepShort(wasIconic ? 800 : 400);
     }
-    ComScope com;
     Switcher s;
     if (!SetupSwitcher(s, discord)) return 0;
-    if (Stopping()) return 0;
+    if (Stopping() || g_jumpGeneration.load() != scanGeneration) return 0;
     ScanDiscordDirectory(s);
     if (launchedByUs) {
         // A new Discord window can replace the handled one while it loads;
@@ -3861,14 +4028,19 @@ bool WaitForServerTitle(Switcher const& s, const std::wstring& serverName) {
     return false;
 }
 
+// Empty SendInput lets this process set the foreground without sending a
+// real Alt key tap to whichever window is in front.
+void NudgeForeground() {
+    INPUT input{};
+    SendInput(1, &input, sizeof(INPUT));
+}
+
 bool BringDiscordToFront(Switcher const& s) {
     if (!s.discord) return false;
     if (IsIconic(s.discord)) ShowWindow(s.discord, SW_RESTORE);
     if (GetForegroundWindow() != s.discord) {
-        if (!SetForegroundWindow(s.discord)) {
-            TapKey(VK_MENU);
-            SetForegroundWindow(s.discord);
-        }
+        NudgeForeground();
+        SetForegroundWindow(s.discord);
     }
     for (int i = 0; i < 160 && !Stopping(); ++i) {  // up to 4 s
         if (DiscordForeground(s)) {
@@ -3876,7 +4048,7 @@ bool BringDiscordToFront(Switcher const& s) {
             return DiscordForeground(s);
         }
         if (i % 40 == 0) {
-            TapKey(VK_MENU);
+            NudgeForeground();
             SetForegroundWindow(s.discord);
         }
         SleepShort(25);
@@ -3890,19 +4062,18 @@ DWORD WINAPI LaunchThread(void* param) {
     const std::wstring target = request->target;
     const bool rawQuery = request->rawQuery;
 
+    g_jumpGeneration.fetch_add(1);
     struct JumpGuard {
         JumpGuard() { g_jumpActive.store(true); }
         ~JumpGuard() { g_jumpActive.store(false); }
     } jumpGuard;
+    // UI Automation needs an MTA worker thread.
+    ComScope com;
     std::unique_lock<std::mutex> uiLock(g_discordUiMutex);
 
     HWND discord = FindDiscordWindow();
     if (!discord) {
-        const HINSTANCE launched = ShellExecuteW(nullptr, L"open", L"discord://", nullptr, nullptr, SW_SHOWNORMAL);
-        if (reinterpret_cast<INT_PTR>(launched) <= 32) {
-            Wh_Log(L"could not start Discord");
-            return 0;
-        }
+        if (!OpenDiscordUri(SW_SHOWNORMAL)) return 0;
         for (int i = 0; i < 150 && !discord && !Stopping(); ++i) {  // up to 15 s
             SleepShort(100);
             discord = FindDiscordWindow();
@@ -3916,7 +4087,6 @@ DWORD WINAPI LaunchThread(void* param) {
 
     bool success = false;
     {
-        ComScope com;
         Switcher switcher;
         if (SetupSwitcher(switcher, discord) && BringDiscordToFront(switcher)) {
             const Destination plan = PlanDestination(target, rawQuery);
@@ -4063,9 +4233,19 @@ void ShowBase(bool show) {
 }
 
 void ClearRows() {
-    for (auto& row : g_rows) row.click.revoke();
+    for (auto& row : g_rows) {
+        try {
+            row.click.revoke();
+        } catch (...) {
+        }
+    }
     g_rows.clear();
-    if (g_list) g_list.Children().Clear();
+    if (g_list) {
+        try {
+            g_list.Children().Clear();
+        } catch (...) {
+        }
+    }
 }
 
 // Updates one built row in place. Properties are set only when they change,
@@ -4175,7 +4355,8 @@ void CleanupThreads() {
 }
 
 void Activate(int index) {
-    if (!g_host || index < 0 || index >= static_cast<int>(g_results.size())) return;
+    HWND host = g_host.load();
+    if (!host || index < 0 || index >= static_cast<int>(g_results.size())) return;
     if (g_results[index].heading) return;
     auto* request = new LaunchRequest{g_results[index].target, g_results[index].rawQuery};
     CleanupThreads();
@@ -4189,8 +4370,8 @@ void Activate(int index) {
         g_threads.push_back(thread);
     }
     g_active = false;
-    g_timer.Stop();
-    PostMessageW(g_host, WM_CLOSE, 0, 0);  // the base mod hides its window
+    if (g_timer) g_timer.Stop();
+    PostMessageW(host, WM_CLOSE, 0, 0);  // the base mod hides its window
 }
 
 RowWidget MakeRow(size_t index) {
@@ -4228,7 +4409,11 @@ RowWidget MakeRow(size_t index) {
     // The handler keeps its row position: rows keep their index while the list
     // is updated in place, and a removed row's handler is revoked.
     row.click = row.button.Click(winrt::auto_revoke, [index](auto&&, auto&&) {
-        Activate(static_cast<int>(index));
+        try {
+            Activate(static_cast<int>(index));
+        } catch (...) {
+            Wh_Log(L"row click failed: %08X", static_cast<unsigned>(winrt::to_hresult()));
+        }
     });
     return row;
 }
@@ -4247,11 +4432,12 @@ bool SameResults(const std::vector<Result>& a, const std::vector<Result>& b) {
 void OnText() {
     if (!g_box || !g_list) return;
     const std::wstring text{g_box.Text()};
-    const bool discordQuery = IsDiscordSearchText(text);
+    std::wstring query;
+    const bool discordQuery = IsDiscordSearchText(text, &query);
     std::vector<Result> fresh;
     if (discordQuery) {
         g_seenDirectoryGeneration = g_directoryGeneration.load();
-        fresh = FindResults(Trim(text.substr(2)));
+        fresh = FindResults(Trim(query));
         KickDirectoryScan();
     }
     // Same rows as the list on screen: keep the built rows, so typing and
@@ -4262,7 +4448,7 @@ void OnText() {
     if (same) {
         ShowBase(false);
         Paint();
-        g_timer.Start();
+        if (g_timer) g_timer.Start();
         return;
     }
     ShowBase(!g_active);
@@ -4270,8 +4456,8 @@ void OnText() {
         ClearRows();
         g_selected = -1;
         if (!discordQuery) {
-            g_timer.Stop();
-        } else {
+            if (g_timer) g_timer.Stop();
+        } else if (g_timer) {
             g_timer.Start();  // keep ticking so new directory entries appear
         }
         return;
@@ -4302,7 +4488,7 @@ void OnText() {
         } catch (...) {
         }
     }
-    g_timer.Start();
+    if (g_timer) g_timer.Start();
 }
 
 void UnregisterVisibilityCallback(wux::UIElement const& element, int64_t& token) {
@@ -4316,30 +4502,72 @@ void UnregisterVisibilityCallback(wux::UIElement const& element, int64_t& token)
 }
 
 void Unbind() {
-    if (!g_box) return;
-    g_textChanged.revoke();
-    g_tick.revoke();
-    g_timer.Stop();
-    ClearRows();
-    UnregisterVisibilityCallback(g_resultsGrid, g_resultsVisibilityToken);
-    UnregisterVisibilityCallback(g_footer, g_footerVisibilityToken);
-    if (g_overlay) {
-        ShowBase(true);
-        if (auto parent = wuxm::VisualTreeHelper::GetParent(g_overlay).try_as<wuxc::Panel>()) {
-            uint32_t index = 0;
-            if (parent.Children().IndexOf(g_overlay, index)) parent.Children().RemoveAt(index);
-        }
+    // Detach can run after the base mod has already closed its XAML objects
+    // (for example on a base mod update or reload), and the next search
+    // window can be on another thread. Every XAML call is guarded, and every
+    // global is reset even when a call throws, so no stale object is reused.
+    g_active = false;
+    try {
+        g_textChanged.revoke();
+    } catch (...) {
     }
-    g_overlay = nullptr;
-    g_overlaySpacer = nullptr;
+    try {
+        g_tick.revoke();
+    } catch (...) {
+    }
+    // C++/WinRT does not check a null object: calling Stop() before Bind made
+    // the timer would crash Explorer, so check it first.
+    try {
+        if (g_timer) g_timer.Stop();
+    } catch (...) {
+    }
+    try {
+        ClearRows();
+    } catch (...) {
+        g_rows.clear();
+    }
+    try {
+        UnregisterVisibilityCallback(g_resultsGrid, g_resultsVisibilityToken);
+    } catch (...) {
+        g_resultsVisibilityToken = 0;
+    }
+    try {
+        UnregisterVisibilityCallback(g_footer, g_footerVisibilityToken);
+    } catch (...) {
+        g_footerVisibilityToken = 0;
+    }
+    try {
+        if (g_overlay) {
+            ShowBase(true);
+            if (auto parent = wuxm::VisualTreeHelper::GetParent(g_overlay).try_as<wuxc::Panel>()) {
+                uint32_t index = 0;
+                if (parent.Children().IndexOf(g_overlay, index)) parent.Children().RemoveAt(index);
+            }
+        }
+    } catch (...) {
+    }
+    auto reset = [](auto& value) {
+        try {
+            value = nullptr;
+        } catch (...) {
+        }
+    };
+    reset(g_overlay);
+    reset(g_overlaySpacer);
+    reset(g_root);
+    reset(g_resultsGrid);
+    reset(g_footer);
+    reset(g_box);
+    reset(g_list);
+    reset(g_scroll);
+    reset(g_timer);
+    try {
+        g_logoCache.clear();
+    } catch (...) {
+    }
     g_overlaySpacerHeight = -1;
-    g_root = g_resultsGrid = nullptr;
-    g_footer = nullptr;
-    g_box = nullptr;
-    g_list = nullptr;
-    g_scroll = nullptr;
-    g_timer = nullptr;
-    g_logoCache.clear();
+    g_baseCaptured = false;
+    g_lastThemeTag = -1;
     g_active = false;
     g_selected = -1;
 }
@@ -4351,7 +4579,10 @@ void Bind(wuxc::TextBox const& box) try {
         if (element && element.Name() == kRootName) break;
         node = wuxm::VisualTreeHelper::GetParent(node);
     }
-    if (!node) return;
+    if (!node) {
+        Wh_Log(L"search box is not in the start-everything tree");
+        return;
+    }
     auto root = node.as<wuxc::Grid>();
     if (root.Children().Size() < 3) {
         Wh_Log(L"unexpected start-everything layout: root has %u children", root.Children().Size());
@@ -4465,11 +4696,14 @@ void Bind(wuxc::TextBox const& box) try {
             if (generation != g_seenDirectoryGeneration) {
                 g_seenDirectoryGeneration = generation;
                 const std::wstring text{g_box.Text()};
-                if (IsDiscordSearchText(text)) {
+                const bool stillDiscord = IsDiscordSearchText(text);
+                // OnText also runs when the prefix setting changed and the
+                // text no longer matches, so the old overlay is hidden.
+                if (stillDiscord || g_active) {
                     const int keep = g_selected;
                     OnText();
-                    if (keep >= 0 && keep < static_cast<int>(g_results.size()) &&
-                        !g_results[keep].heading) {
+                    if (stillDiscord && keep >= 0 &&
+                        keep < static_cast<int>(g_results.size()) && !g_results[keep].heading) {
                         g_selected = keep;
                         Paint();
                         BringSelectedIntoView();
@@ -4482,8 +4716,6 @@ void Bind(wuxc::TextBox const& box) try {
                 (g_resultsGrid && g_resultsGrid.Opacity() != 0) ||
                 (g_footer && g_footer.Opacity() != 0))
                 ShowBase(false);
-            for (auto const& popup : wuxm::VisualTreeHelper::GetOpenPopupsForXamlRoot(g_box.XamlRoot()))
-                if (!popup.IsLightDismissEnabled()) popup.IsOpen(false);
         } catch (...) {
         }
     });
@@ -4517,8 +4749,8 @@ void Bind(wuxc::TextBox const& box) try {
 // Sees keys before the base mod's message loop does.
 LRESULT CALLBACK MessageHook(int code, WPARAM wParam, LPARAM lParam) {
     auto* msg = reinterpret_cast<MSG*>(lParam);
-    if (code >= 0 && wParam == PM_REMOVE && g_active && msg->message == WM_KEYDOWN &&
-        GetForegroundWindow() == g_host) {
+    if (code >= 0 && wParam == PM_REMOVE && g_active && g_box && msg->message == WM_KEYDOWN &&
+        GetForegroundWindow() == g_host.load()) {
         try {
             const int count = static_cast<int>(g_results.size());
             bool used = true;
@@ -4555,7 +4787,7 @@ LRESULT CALLBACK MessageHook(int code, WPARAM wParam, LPARAM lParam) {
             } else if (msg->wParam == VK_TAB && g_selected >= 0 && g_selected < count &&
                        !g_results[g_selected].heading &&
                        GetKeyState(VK_SHIFT) >= 0 && GetKeyState(VK_CONTROL) >= 0) {
-                const std::wstring completed = L"d " + DisplayTarget(g_results[g_selected].target);
+                const std::wstring completed = SearchTrigger() + DisplayTarget(g_results[g_selected].target);
                 g_box.Text(completed);
                 g_box.SelectionStart(static_cast<int32_t>(completed.size()));
             } else {
@@ -4574,12 +4806,15 @@ LRESULT CALLBACK MessageHook(int code, WPARAM wParam, LPARAM lParam) {
 void Detach() {
     try {
         g_gotFocus.revoke();
+    } catch (...) {
+    }
+    try {
         Unbind();
     } catch (...) {
     }
     if (g_messageHook) UnhookWindowsHookEx(g_messageHook);
     g_messageHook = nullptr;
-    g_host = nullptr;
+    g_host.store(nullptr);
 }
 
 LRESULT CALLBACK HostSubclass(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, DWORD_PTR) {
@@ -4588,17 +4823,40 @@ LRESULT CALLBACK HostSubclass(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
 }
 
 void Attach(HWND host) try {
-    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(host, HostSubclass, 0)) return;
-    g_host = host;
+    if (g_unloading.load()) return;
+    if (!WindhawkUtils::SetWindowSubclassFromAnyThread(host, HostSubclass, 0)) {
+        Wh_Log(L"could not subclass the search window");
+        return;
+    }
+    g_host.store(host);
+    if (g_unloading.load()) {
+        // Unload started while this attach was in progress. Detach now so no
+        // subclass or XAML handler is left behind.
+        SendMessageW(host, DetachMessage(), 0, 0);
+        WindhawkUtils::RemoveWindowSubclassFromAnyThread(host, HostSubclass);
+        return;
+    }
     g_messageHook = SetWindowsHookExW(WH_GETMESSAGE, MessageHook, nullptr, GetCurrentThreadId());
     if (!g_messageHook) Wh_Log(L"keyboard message hook failed: %lu", GetLastError());
     g_gotFocus = wuxi::FocusManager::GotFocus(winrt::auto_revoke, [](auto&&, auto const& args) {
-        auto box = args.NewFocusedElement().template try_as<wuxc::TextBox>();
-        if (box && box.Name() == kBoxName && box != g_box) {
-            Unbind();
-            Bind(box);
+        try {
+            auto box = args.NewFocusedElement().template try_as<wuxc::TextBox>();
+            if (box && box.Name() == kBoxName && box != g_box) {
+                Wh_Log(L"search box focused");
+                Unbind();
+                Bind(box);
+            }
+        } catch (...) {
+            // Never let an exception escape a XAML event handler; it can end
+            // Explorer. Reset the stale objects so the next window starts clean.
+            Wh_Log(L"focus handler failed: %08X", static_cast<unsigned>(winrt::to_hresult()));
+            try {
+                Unbind();
+            } catch (...) {
+            }
         }
     });
+    Wh_Log(L"search window attached; waiting for focus");
 } catch (...) {
     Wh_Log(L"attach failed: %08X", static_cast<unsigned>(winrt::to_hresult()));
 }
@@ -4609,24 +4867,23 @@ ShowWindow_t ShowWindow_Original;
 BOOL WINAPI ShowWindow_Hook(HWND hwnd, int command) {
     if (!ShowWindow_Original) return FALSE;
     wchar_t name[64]{};
-    if (command != SW_HIDE && !g_host && !g_unloading.load() &&
+    if (command != SW_HIDE && !g_host.load() && !g_unloading.load() &&
         GetWindowThreadProcessId(hwnd, nullptr) == GetCurrentThreadId() &&
         GetClassNameW(hwnd, name, ARRAYSIZE(name)) && !wcscmp(name, kHostClass)) {
-        Attach(hwnd);
+        g_attachActive.store(true);
+        if (!g_unloading.load()) Attach(hwnd);
+        g_attachActive.store(false);
     }
     return ShowWindow_Original(hwnd, command);
 }
 
 BOOL Wh_ModInit() {
     LoadSettings();
-    // Tells the Discord Quick Switcher mod to stand aside for Start search.
-    g_marker = CreateMutexW(nullptr, FALSE, L"Local\\WindhawkEverythingPowerToolsDiscordIntegration");
-    g_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    g_stopEvent.store(stop);
     if (!WindhawkUtils::SetFunctionHook(ShowWindow, ShowWindow_Hook, &ShowWindow_Original)) {
-        if (g_marker) CloseHandle(g_marker);
-        g_marker = nullptr;
-        if (g_stopEvent) CloseHandle(g_stopEvent);
-        g_stopEvent = nullptr;
+        if (stop) CloseHandle(stop);
+        g_stopEvent.store(nullptr);
         return FALSE;
     }
     return TRUE;
@@ -4634,8 +4891,12 @@ BOOL Wh_ModInit() {
 
 void Wh_ModUninit() {
     g_unloading = true;
-    if (g_stopEvent) SetEvent(g_stopEvent);
-    if (HWND host = g_host) {
+    if (HANDLE stop = g_stopEvent.load()) SetEvent(stop);
+    // Wait for an attach that is already running on the UI thread to finish.
+    // Attach checks g_unloading itself and detaches if unload started, so this
+    // wait cannot depend on the UI thread reaching the detach message.
+    while (g_attachActive.load()) Sleep(1);
+    if (HWND host = g_host.load()) {
         SendMessageW(host, DetachMessage(), 0, 0);
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(host, HostSubclass);
     }
@@ -4648,10 +4909,8 @@ void Wh_ModUninit() {
         if (pending.empty()) break;
         for (HANDLE thread : pending) StopThread(thread);
     }
-    if (g_stopEvent) CloseHandle(g_stopEvent);
-    g_stopEvent = nullptr;
-    if (g_marker) CloseHandle(g_marker);
-    g_marker = nullptr;
+    // Every worker has ended, so closing the stop event here cannot race.
+    if (HANDLE stop = g_stopEvent.exchange(nullptr)) CloseHandle(stop);
 }
 
 // The mod settings were changed in Windhawk: apply them without a reload.
